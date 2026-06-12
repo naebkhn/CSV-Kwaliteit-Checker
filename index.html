@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV Datakwaliteit-Checker — Vind fouten in je data in seconden</title>
+  <meta name="description" content="Gratis, privacy-vriendelijke tool die CSV-bestanden analyseert op datakwaliteit. Geen upload nodig — alles in je browser." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Animated background canvas -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Navigatiebalk -->
+  <nav class="site-nav nav--transparent" role="navigation" aria-label="Hoofdnavigatie">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">
+        <span class="nav__logo-icon">⬡</span>
+        CSV Checker
+      </a>
+      <ul class="nav__links" role="list">
+        <li><a href="index.html"   class="nav__link">Home</a></li>
+        <li><a href="tool.html"    class="nav__link">De Tool</a></li>
+        <li><a href="methode.html" class="nav__link">Methodiek</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Menu openen" aria-expanded="false">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page-wrapper">
+
+    <!-- ── HERO ────────────────────────────────────────────────────── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero__inner">
+
+          <div class="hero__eyebrow">Datakwaliteit-analyse</div>
+
+          <h1 class="hero__title" id="hero-title">
+            Vind fouten in je CSV&#8209;data
+            <span class="accent">in seconden</span>
+          </h1>
+
+          <p class="hero__subtitle">
+            Bij datamigraties en in dagelijkse bedrijfsdata zitten altijd fouten —
+            lege velden, dubbele records, verkeerde formaten. Deze tool laat ze in
+            één klik zien, direct in je browser.
+          </p>
+
+          <div class="hero__cta-group">
+            <a href="tool.html" class="btn btn--primary" style="font-size:1.05rem; padding:1rem 2.2rem">
+              Analyseer mijn CSV
+            </a>
+            <a href="methode.html" class="btn btn--secondary">
+              Hoe werkt het?
+            </a>
+          </div>
+
+          <div class="hero__badge">
+            <span class="hero__badge-dot" aria-hidden="true"></span>
+            100% client-side — jouw data verlaat je browser nooit
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── FEATURE CARDS ───────────────────────────────────────────── -->
+    <section class="features" aria-labelledby="features-title">
+      <div class="container">
+        <h2 class="features__title" id="features-title">Wat controleert de tool?</h2>
+        <div class="features__grid" role="list">
+
+          <article class="feature-card" role="listitem">
+            <div class="feature-card__icon" aria-hidden="true">🎯</div>
+            <h3 class="feature-card__title">Volledigheid</h3>
+            <p class="feature-card__text">
+              Per kolom meet de tool hoeveel cellen leeg, null of whitespace zijn.
+              Zo zie je direct in welke velden data mist — en hoe erg dat is.
+            </p>
+          </article>
+
+          <article class="feature-card" role="listitem">
+            <div class="feature-card__icon" aria-hidden="true">🔍</div>
+            <h3 class="feature-card__title">Uniciteit</h3>
+            <p class="feature-card__text">
+              Dubbele ID's of records zijn een klassiek probleem bij datakopieën.
+              De checker detecteert exact welke waarden meerdere keren voorkomen
+              en op welke rijnummers.
+            </p>
+          </article>
+
+          <article class="feature-card" role="listitem">
+            <div class="feature-card__icon" aria-hidden="true">📐</div>
+            <h3 class="feature-card__title">Consistentie & types</h3>
+            <p class="feature-card__text">
+              Automatische type-detectie: getal, datum, e-mail, Nederlandse postcode,
+              telefoonnummer of vrije tekst. Afwijkende waarden in een kolom worden
+              direct gemarkeerd.
+            </p>
+          </article>
+
+          <article class="feature-card" role="listitem">
+            <div class="feature-card__icon" aria-hidden="true">📊</div>
+            <h3 class="feature-card__title">Outlier-detectie</h3>
+            <p class="feature-card__text">
+              Op getalkolommen draait de tool een IQR-analyse (Tukey's fences)
+              om waardes te vinden die statistisch ver buiten het normale bereik
+              vallen — zoals een huurprijs van €50.000 in een woonbestand.
+            </p>
+          </article>
+
+          <article class="feature-card" role="listitem">
+            <div class="feature-card__icon" aria-hidden="true">🔒</div>
+            <h3 class="feature-card__title">100% privacy-vriendelijk</h3>
+            <p class="feature-card__text">
+              Geen server, geen upload, geen logging. De analyse draait volledig
+              in je browser via JavaScript. Je kunt er gerust gevoelige
+              bedrijfsdata in laden.
+            </p>
+          </article>
+
+          <article class="feature-card" role="listitem">
+            <div class="feature-card__icon" aria-hidden="true">⚡</div>
+            <h3 class="feature-card__title">Grote bestanden</h3>
+            <p class="feature-card__text">
+              De analyse loopt in een Web Worker zodat de browser-UI niet
+              bevriest. Bestanden met 100.000+ rijen worden verwerkt zonder
+              dat je een laadspinner hoeft aan te staren.
+            </p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CTA ONDERAAN ────────────────────────────────────────────── -->
+    <section style="padding: 4rem 0; text-align: center;" aria-label="Aan de slag">
+      <div class="container">
+        <h2 style="font-size:2rem; font-weight:700; margin-bottom:1rem; letter-spacing:-0.02em">
+          Klaar om je data te checken?
+        </h2>
+        <p style="color:var(--clr-text-2); margin-bottom:2rem; font-size:1rem">
+          Sleep je CSV-bestand in de tool en je hebt binnen seconden een volledig rapport.
+        </p>
+        <a href="tool.html" class="btn btn--primary" style="font-size:1.05rem; padding:1rem 2.2rem">
+          Open de tool →
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        Gebouwd door <a href="https://github.com/nabilnaebkhill" target="_blank" rel="noopener">Nabil Naebkhill</a>
+        &nbsp;·&nbsp; Geïnspireerd op een datakwaliteitsproject bij een woningcorporatie
+        &nbsp;·&nbsp; Vanilla HTML / CSS / JS, geen frameworks
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script>
+    // Canvas background voor de landing page
+    // (zelfde canvas-code als tool pagina, maar hier inline geladen
+    //  omdat ui.js afhankelijkheden heeft die hier niet nodig zijn)
+    (function initLandingCanvas() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width, height, particles = [], isVisible = true;
+
+      function resize() {
+        width  = canvas.width  = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function createParticles() {
+        const count = Math.floor((width * height) / 14000);
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          r: Math.random() * 1.5 + 0.5,
+          opacity: Math.random() * 0.4 + 0.1,
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < 100) {
+              ctx.beginPath();
+              ctx.strokeStyle = `rgba(59,130,246,${(1-dist/100)*0.08})`;
+              ctx.lineWidth = 0.5;
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+        for (const p of particles) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(59,130,246,${p.opacity})`;
+          ctx.fill();
+        }
+      }
+
+      function update() {
+        for (const p of particles) {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > width)  p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => { isVisible = !document.hidden; });
+      window.addEventListener('resize', () => { resize(); createParticles(); });
+      resize(); createParticles();
+      (function loop() { if (isVisible) { update(); draw(); } requestAnimationFrame(loop); })();
+    })();
+
+    // Scroll-reveal voor feature cards via IntersectionObserver
+    (function initScrollReveal() {
+      const cards = document.querySelectorAll('.feature-card');
+      if (!('IntersectionObserver' in window)) {
+        // Fallback voor oudere browsers: direct zichtbaar maken
+        cards.forEach(c => c.classList.add('revealed'));
+        return;
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('revealed');
+            observer.unobserve(entry.target); // eenmalig animeren
+          }
+        });
+      }, {
+        threshold: 0.15,      // kaart moet 15% in beeld zijn
+        rootMargin: '0px 0px -50px 0px', // kleine offset zodat het eerder triggert
+      });
+
+      cards.forEach(card => observer.observe(card));
+    })();
+  </script>
+</body>
+</html>

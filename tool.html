@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV Datakwaliteit-Checker — De Tool</title>
+  <meta name="description" content="Analyseer je CSV-bestand op datakwaliteit. Alles draait in je browser — niks wordt geüpload." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Animated background canvas (zit achter alles via z-index: 0) -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Scan-lijn animatie (fixed, over het hele scherm) -->
+  <div id="scan-line" class="scan-line" aria-hidden="true"></div>
+
+  <!-- Navigatiebalk (gedeeld met alle pagina's) -->
+  <nav class="site-nav nav--transparent" role="navigation" aria-label="Hoofdnavigatie">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">
+        <span class="nav__logo-icon">⬡</span>
+        CSV Checker
+      </a>
+      <ul class="nav__links" role="list">
+        <li><a href="index.html"    class="nav__link">Home</a></li>
+        <li><a href="tool.html"     class="nav__link">De Tool</a></li>
+        <li><a href="methode.html"  class="nav__link">Methodiek</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Menu openen" aria-expanded="false" aria-controls="nav-links">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page-wrapper">
+    <section class="tool-section">
+      <div class="container">
+
+        <!-- Paginakop -->
+        <div class="tool-header">
+          <h1 class="tool-header__title">Datakwaliteit-Checker</h1>
+          <p class="tool-header__sub">
+            Sleep een CSV-bestand in het vak hieronder. Alles wordt lokaal in je browser verwerkt —
+            er wordt niets naar een server verzonden.
+          </p>
+        </div>
+
+        <!-- Drag & Drop zone -->
+        <div class="drop-zone" id="drop-zone" role="button" tabindex="0"
+             aria-label="CSV-bestand uploaden, klik of sleep een bestand hierheen">
+          <div class="drop-zone__icon" aria-hidden="true">📂</div>
+          <h2 class="drop-zone__title">Sleep je CSV-bestand hierheen</h2>
+          <p class="drop-zone__sub">Of kies een van de opties hieronder · Maximaal 50 MB · Komma, puntkomma en tab worden herkend</p>
+          <div class="drop-zone__actions">
+            <button class="btn btn--primary" id="btn-pick"
+                    onclick="document.getElementById('file-input').click()" type="button">
+              📁 Bestand kiezen
+            </button>
+            <button class="btn btn--secondary" id="btn-demo" type="button">
+              ✨ Probeer voorbeeld
+            </button>
+          </div>
+          <!-- Verborgen file input -->
+          <input type="file" id="file-input" accept=".csv,.txt,text/csv,text/plain"
+                 aria-label="CSV-bestand selecteren" />
+        </div>
+
+        <!-- Voortgangsbalk (verborgen tot analyse start) -->
+        <div class="progress-container" id="progress-container" aria-live="polite">
+          <div class="progress-label">
+            <span id="progress-msg">Bezig...</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progress-fill" role="progressbar"
+                 aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+        </div>
+
+        <!-- Foutmelding (verborgen) -->
+        <div class="error-box" id="error-box" role="alert" aria-live="assertive">
+          <span aria-hidden="true" style="font-size:1.4rem">⚠️</span>
+          <div>
+            <strong>Er is iets misgegaan</strong><br />
+            <span id="error-msg"></span>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!-- RESULTATEN SECTIE (verborgen tot analyse klaar is)         -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <section id="results-section" style="display:none;" aria-label="Analyseresultaten">
+
+          <!-- Bestandsnaam + exportknop -->
+          <div style="display:flex; justify-content:space-between; align-items:center;
+                      margin-top: 2.5rem; margin-bottom: 1rem; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <h2 style="font-size:1.1rem; font-weight:600; color:var(--clr-text-2);">
+                Rapport voor: <span id="file-label" style="color:var(--clr-text)"></span>
+              </h2>
+            </div>
+            <button class="btn btn--secondary" id="btn-export" type="button">
+              ⬇ Download rapport (CSV)
+            </button>
+          </div>
+
+          <!-- Statistieken overzicht -->
+          <div class="stats-bar" role="list" aria-label="Bestandsstatistieken">
+            <div class="stats-bar__item" role="listitem">
+              <div class="stats-bar__value" id="stat-rows">—</div>
+              <div class="stats-bar__label">Rijen</div>
+            </div>
+            <div class="stats-bar__item" role="listitem">
+              <div class="stats-bar__value" id="stat-cols">—</div>
+              <div class="stats-bar__label">Kolommen</div>
+            </div>
+            <div class="stats-bar__item" role="listitem">
+              <div class="stats-bar__value" id="stat-issues" style="color:var(--clr-warn)">—</div>
+              <div class="stats-bar__label">Issues gevonden</div>
+            </div>
+            <div class="stats-bar__item" role="listitem">
+              <div class="stats-bar__value" id="stat-clean" style="color:var(--clr-good)">—</div>
+              <div class="stats-bar__label">Schone rijen</div>
+            </div>
+          </div>
+
+          <!-- Totaalscore gauge -->
+          <div class="gauge-section">
+            <div class="gauge-wrapper" role="img" aria-label="Totale kwaliteitsscore">
+              <svg id="gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <!-- Achtergrondcirkel -->
+                <circle class="gauge-track" cx="60" cy="60" r="48" />
+                <!-- Voortgangscirkel — wordt via JS gevuld -->
+                <circle class="gauge-fill" id="gauge-fill" cx="60" cy="60" r="48"
+                        stroke="#ef4444" />
+              </svg>
+              <!-- Getal in het midden -->
+              <div class="gauge-label">
+                <div class="gauge-label__score" id="gauge-score">0</div>
+                <div class="gauge-label__sub">/100</div>
+              </div>
+            </div>
+            <div class="gauge-status" id="gauge-status"></div>
+            <p style="font-size:0.85rem; color:var(--clr-text-3); text-align:center; max-width:400px">
+              De totaalscore is een gewogen gemiddelde van alle kolomscores.
+              <a href="methode.html" style="color:var(--clr-accent-2)">Hoe wordt dit berekend?</a>
+            </p>
+          </div>
+
+          <!-- Kolom-scorecards -->
+          <div class="results-section">
+            <div class="results-section__header">
+              <h2 class="results-section__title">Kolomanalyse</h2>
+              <p style="font-size:0.85rem; color:var(--clr-text-3)">
+                Klik op een kaart om de probleemrijen te zien
+              </p>
+            </div>
+            <div class="cards-grid" id="cards-grid" role="list"
+                 aria-label="Scorekaarten per kolom">
+            </div>
+          </div>
+
+        </section><!-- /results-section -->
+
+      </div><!-- /container -->
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        CSV Datakwaliteit-Checker — 100% client-side, geen data-upload &nbsp;·&nbsp;
+        <a href="https://github.com/nabilnaebkhill" target="_blank" rel="noopener">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Scripts: eerst de logica, dan de UI -->
+  <script src="js/parser.js"></script>
+  <script src="js/analyzer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/nav.js"></script>
+</body>
+</html>

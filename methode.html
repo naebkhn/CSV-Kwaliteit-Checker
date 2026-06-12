@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV Datakwaliteit-Checker — Hoe werkt het?</title>
+  <meta name="description" content="Uitleg over de methodiek achter de datakwaliteitschecks: type-detectie, IQR-outliers, scoringformule." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <nav class="site-nav nav--transparent" role="navigation" aria-label="Hoofdnavigatie">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">
+        <span class="nav__logo-icon">⬡</span>
+        CSV Checker
+      </a>
+      <ul class="nav__links" role="list">
+        <li><a href="index.html"   class="nav__link">Home</a></li>
+        <li><a href="tool.html"    class="nav__link">De Tool</a></li>
+        <li><a href="methode.html" class="nav__link">Methodiek</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Menu openen" aria-expanded="false">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page-wrapper methode-section">
+    <div class="container">
+
+      <!-- Hero -->
+      <header class="methode-hero">
+        <h1 class="methode-hero__title">Hoe werkt de datakwaliteitscheck?</h1>
+        <p class="methode-hero__sub">
+          De tool is geen black box. Op deze pagina leggen we precies uit welke regels
+          worden toegepast, waarom die drempelwaarden gekozen zijn en hoe de totaalscore
+          wordt opgebouwd.
+        </p>
+      </header>
+
+      <div class="methode-content">
+
+        <!-- ── CSV-PARSING ─────────────────────────────────────────── -->
+        <section class="methode-card" aria-labelledby="card-parsing">
+          <div class="methode-card__header">
+            <span class="methode-card__icon" aria-hidden="true">📄</span>
+            <div>
+              <h2 class="methode-card__title" id="card-parsing">Stap 1 — CSV lezen en begrijpen</h2>
+              <p class="methode-card__subtitle">parser.js</p>
+            </div>
+          </div>
+
+          <p>
+            Veel CSV-bestanden worden met Microsoft Excel aangemaakt. Excel gebruikt
+            standaard een <strong>puntkomma (;)</strong> als scheidingsteken in
+            Nederlandse Windows-instellingen, terwijl internationale tools de
+            <strong>komma (,)</strong> gebruiken. De parser detecteert automatisch
+            welk teken gebruikt wordt door de eerste tien regels te samplen.
+          </p>
+          <p>
+            De parser is <strong>RFC 4180-compliant</strong>: hij snapt velden
+            die tussen aanhalingstekens staan (zodat een komma of een regeleinde
+            binnen een veld geen problemen geeft), en hij herkent het Excel-teken
+            <code style="color:var(--clr-accent)">""</code> als een letterlijk
+            aanhalingsteken binnen een geciteerd veld.
+          </p>
+          <p>
+            Voor de <strong>header-detectie</strong> kijkt de parser of meer dan
+            50% van de cellen in de eerste rij tekst-achtig is (niet puur numeriek).
+            Als dat zo is, wordt de eerste rij als kolomnamen behandeld; anders krijgen
+            de kolommen generieke namen ("Kolom 1", "Kolom 2", …).
+          </p>
+        </section>
+
+        <!-- ── TYPE DETECTIE ──────────────────────────────────────── -->
+        <section class="methode-card" aria-labelledby="card-types">
+          <div class="methode-card__header">
+            <span class="methode-card__icon" aria-hidden="true">🔬</span>
+            <div>
+              <h2 class="methode-card__title" id="card-types">Stap 2 — Type-detectie per kolom</h2>
+              <p class="methode-card__subtitle">analyzer.js → detectCellType / detectColumnType</p>
+            </div>
+          </div>
+
+          <p>
+            Elke cel wordt geclassificeerd in één van zeven types. De volgorde is
+            belangrijk: een postcode als "1234AB" mag niet als getal worden herkend,
+            dus postcode wordt eerder getest dan getal.
+          </p>
+
+          <div style="overflow-x:auto; margin: 1rem 0;">
+            <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--clr-border);">
+                  <th style="text-align:left; padding:0.6rem 1rem; color:var(--clr-text-3); font-weight:500;">Type</th>
+                  <th style="text-align:left; padding:0.6rem 1rem; color:var(--clr-text-3); font-weight:500;">Detectie-regel</th>
+                  <th style="text-align:left; padding:0.6rem 1rem; color:var(--clr-text-3); font-weight:500;">Voorbeelden</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid rgba(30,45,77,0.5)">
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">🔢 getal</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">Regex <code style="color:var(--clr-accent)">^-?[\d.,]+$</code></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">850, -12.5, 1.234,56</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,45,77,0.5)">
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">📮 postcode</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">4 cijfers + 2 letters (NL-formaat)</td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">1234 AB, 9012GH</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,45,77,0.5)">
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">📧 email</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">Standaard e-mail regex</td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">jan@voorbeeld.nl</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,45,77,0.5)">
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">📞 telefoon</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">NL-patronen: 06-, 0xx-, +31</td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">06-12345678, +31612345678</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,45,77,0.5)">
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">📅 datum</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">ISO 8601 + DD-MM-YYYY + Date.parse()</td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">2024-01-15, 15/01/2024</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,45,77,0.5)">
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">⬜ leeg</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">Lege string, whitespace, null, n/a, n.v.t.</td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">"", "  ", "null", "N/A"</td>
+                </tr>
+                <tr>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text)"><span class="type-badge">📝 tekst</span></td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2)">Alles wat niet in bovenstaande past</td>
+                  <td style="padding:0.6rem 1rem; color:var(--clr-text-2); font-family:var(--font-mono)">Amsterdam, onbekend</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            Het <strong>kolomtype</strong> is het meest voorkomende type onder alle
+            niet-lege cellen (meerderheidstem). Cellen die afwijken van dit type
+            worden als inconsistentie gemarkeerd.
+          </p>
+        </section>
+
+        <!-- ── CHECKS ──────────────────────────────────────────────── -->
+        <section class="methode-card" aria-labelledby="card-checks">
+          <div class="methode-card__header">
+            <span class="methode-card__icon" aria-hidden="true">✅</span>
+            <div>
+              <h2 class="methode-card__title" id="card-checks">Stap 3 — De vier kwaliteitschecks</h2>
+              <p class="methode-card__subtitle">analyzer.js → checkCompleteness, checkUniqueness, checkConsistency, checkOutliers</p>
+            </div>
+          </div>
+
+          <div style="display:grid; gap:1rem; margin:1rem 0;">
+
+            <!-- Volledigheid -->
+            <div style="background:var(--clr-bg-2); border:1px solid var(--clr-border); border-radius:var(--radius-md); padding:1rem 1.25rem;">
+              <h3 style="font-size:0.95rem; margin-bottom:0.5rem; color:var(--clr-text)">
+                1. Volledigheid — percentage lege velden
+              </h3>
+              <p style="font-size:0.85rem; color:var(--clr-text-2); line-height:1.6;">
+                Een cel telt als "leeg" als hij letterlijk leeg is, alleen spaties bevat, of een
+                waarde heeft als <code style="color:var(--clr-accent)">null</code>,
+                <code style="color:var(--clr-accent)">n/a</code>,
+                <code style="color:var(--clr-accent)">n.v.t.</code>.
+                Score daalt lineair: 0–5% leeg → score ≥ 85, 5–20% leeg → score 45–85,
+                boven 20% → score kan naar 0 zakken.
+              </p>
+            </div>
+
+            <!-- Uniciteit -->
+            <div style="background:var(--clr-bg-2); border:1px solid var(--clr-border); border-radius:var(--radius-md); padding:1rem 1.25rem;">
+              <h3 style="font-size:0.95rem; margin-bottom:0.5rem; color:var(--clr-text)">
+                2. Uniciteit — percentage dubbele waarden
+              </h3>
+              <p style="font-size:0.85rem; color:var(--clr-text-2); line-height:1.6;">
+                Lege cellen worden niet meegeteld als duplicaten (twee lege cellen zijn
+                geen "dubbele waarde"). Vergelijking is case-insensitief en getrimd
+                (extra spaties tellen niet mee). Boven 10% duplicaten → waarschuwing,
+                boven 30% → kritiek. <em>Let op:</em> niet elke kolom hoeft uniek te zijn —
+                de score weegt uniciteit minder zwaar dan volledigheid.
+              </p>
+            </div>
+
+            <!-- Consistentie -->
+            <div style="background:var(--clr-bg-2); border:1px solid var(--clr-border); border-radius:var(--radius-md); padding:1rem 1.25rem;">
+              <h3 style="font-size:0.95rem; margin-bottom:0.5rem; color:var(--clr-text)">
+                3. Consistentie — type-afwijkingen
+              </h3>
+              <p style="font-size:0.85rem; color:var(--clr-text-2); line-height:1.6;">
+                Een cel is inconsistent als het gedetecteerde type afwijkt van het kolomtype.
+                Bijv.: de kolom "Huurprijs" is een getalkolom; de waarde "onbekend" is tekst
+                → inconsistentie. Tekst-kolommen worden overgeslagen (tekst kan alles bevatten).
+                Boven 2% afwijkingen → waarschuwing, boven 10% → kritiek.
+              </p>
+            </div>
+
+            <!-- Outliers -->
+            <div style="background:var(--clr-bg-2); border:1px solid var(--clr-border); border-radius:var(--radius-md); padding:1rem 1.25rem;">
+              <h3 style="font-size:0.95rem; margin-bottom:0.5rem; color:var(--clr-text)">
+                4. Outliers — statistisch afwijkende getallen (IQR-methode)
+              </h3>
+              <p style="font-size:0.85rem; color:var(--clr-text-2); line-height:1.6;">
+                Alleen voor getalkolommen. We gebruiken de
+                <strong>Tukey-methode (IQR-methode)</strong>: een waarde is een uitbijter
+                als hij verder dan 1,5× de interkwartielafstand (IQR) buiten het eerste of
+                derde kwartiel ligt.
+              </p>
+              <div class="iqr-visual" style="margin-top:0.75rem">
+                Q1 = 25e percentiel &nbsp;·&nbsp; Q3 = 75e percentiel<br />
+                IQR = <span class="highlight">Q3 − Q1</span><br />
+                Ondergrens = <span class="highlight">Q1 − 1.5 × IQR</span><br />
+                Bovengrens = <span class="highlight">Q3 + 1.5 × IQR</span><br />
+                <br />
+                Voorbeeld: huurprijzen [800, 850, 900, 950, 1000]<br />
+                Q1 = 825 &nbsp;·&nbsp; Q3 = 975 &nbsp;·&nbsp; IQR = 150<br />
+                Grenzen: [<span class="normal">600</span>, <span class="normal">1200</span>]<br />
+                Waarde 50 → <span class="outlier">OUTLIER (te laag)</span>
+              </div>
+              <p style="font-size:0.85rem; color:var(--clr-text-2); margin-top:0.75rem;">
+                Waarom IQR en niet standaarddeviatie? Standaarddeviatie wordt zelf
+                beïnvloed door uitbijters — je detecteert ze dus minder goed.
+                IQR is gebaseerd op medianen en is daardoor robuuster.
+              </p>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ── SCOREBEREKENING ─────────────────────────────────────── -->
+        <section class="methode-card" aria-labelledby="card-score">
+          <div class="methode-card__header">
+            <span class="methode-card__icon" aria-hidden="true">🏆</span>
+            <div>
+              <h2 class="methode-card__title" id="card-score">Stap 4 — Scoringformule</h2>
+              <p class="methode-card__subtitle">analyzer.js → calcColumnScore / calcTotalScore</p>
+            </div>
+          </div>
+
+          <p>
+            Elke check geeft een score van 0–100 (100 = perfect). De kolom-eindscore
+            is een gewogen gemiddelde van de vier checks. De gewichten zijn:
+          </p>
+
+          <div class="weights-list" style="margin:1.2rem 0">
+            <div class="weight-item">
+              <span class="weight-item__name">Volledigheid</span>
+              <div class="weight-bar"><div class="weight-bar__fill" style="width:40%"></div></div>
+              <span class="weight-item__pct">40%</span>
+            </div>
+            <div class="weight-item">
+              <span class="weight-item__name">Consistentie</span>
+              <div class="weight-bar"><div class="weight-bar__fill" style="width:30%"></div></div>
+              <span class="weight-item__pct">30%</span>
+            </div>
+            <div class="weight-item">
+              <span class="weight-item__name">Uniciteit</span>
+              <div class="weight-bar"><div class="weight-bar__fill" style="width:20%"></div></div>
+              <span class="weight-item__pct">20%</span>
+            </div>
+            <div class="weight-item">
+              <span class="weight-item__name">Outliers</span>
+              <div class="weight-bar"><div class="weight-bar__fill" style="width:10%"></div></div>
+              <span class="weight-item__pct">10%</span>
+            </div>
+          </div>
+
+          <p>
+            Volledigheid weegt het zwaarst omdat lege velden het meeste impact hebben
+            op downstream verwerking. Outliers wegen het minst omdat uitbijters
+            soms legitiem zijn (bijv. een uitzonderlijk groot pand in vastgoeddata).
+          </p>
+
+          <p>
+            De <strong>totaalscore</strong> voor het hele bestand is het rekenkundig
+            gemiddelde van alle kolomscores. De drempelwaarden zijn:
+          </p>
+
+          <div class="threshold-list" style="margin-top:1rem">
+            <div class="threshold-item">
+              <div class="threshold-item__dot" style="background:var(--clr-good)"></div>
+              <span class="threshold-item__range" style="color:var(--clr-good)">80–100</span>
+              <span class="threshold-item__desc">
+                <strong style="color:var(--clr-good)">Gezond</strong> —
+                data is van goede kwaliteit, kleine verbeteringen mogelijk
+              </span>
+            </div>
+            <div class="threshold-item">
+              <div class="threshold-item__dot" style="background:var(--clr-warn)"></div>
+              <span class="threshold-item__range" style="color:var(--clr-warn)">50–79</span>
+              <span class="threshold-item__desc">
+                <strong style="color:var(--clr-warn)">Let op</strong> —
+                er zijn merkbare problemen, maar de data is bruikbaar na correctie
+              </span>
+            </div>
+            <div class="threshold-item">
+              <div class="threshold-item__dot" style="background:var(--clr-crit)"></div>
+              <span class="threshold-item__range" style="color:var(--clr-crit)">0–49</span>
+              <span class="threshold-item__desc">
+                <strong style="color:var(--clr-crit)">Probleem</strong> —
+                ernstige datakwaliteitsproblemen, niet geschikt voor directe migratie
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── PRIVACY ─────────────────────────────────────────────── -->
+        <section class="methode-card" aria-labelledby="card-privacy">
+          <div class="methode-card__header">
+            <span class="methode-card__icon" aria-hidden="true">🔒</span>
+            <div>
+              <h2 class="methode-card__title" id="card-privacy">Privacy & technische verantwoording</h2>
+            </div>
+          </div>
+
+          <p>
+            De tool heeft <strong>geen backend</strong>. Er worden geen bestanden
+            geüpload, er is geen analyticsscript, geen cookie-banner — omdat er
+            niets te tracken valt. De analyse draait volledig via JavaScript in
+            je eigen browser.
+          </p>
+          <p>
+            Voor bestanden met meer dan een paar duizend rijen gebruikt de tool een
+            <strong>Web Worker</strong>: een aparte JavaScript-thread die de analyse
+            uitvoert terwijl de UI responsief blijft. De worker communiceert via
+            <code style="color:var(--clr-accent)">postMessage</code> — er is geen
+            gedeeld geheugen met de hoofdthread.
+          </p>
+          <p>
+            De enige externe afhankelijkheid is het Inter-lettertype van Google Fonts.
+            Als je dat ook wilt vermijden (bijv. voor een volledig offline use-case),
+            kun je de <code style="color:var(--clr-accent)">@import</code> regel in
+            style.css verwijderen — de tool valt dan terug op systeem-sans-serif.
+          </p>
+        </section>
+
+        <!-- CTA -->
+        <div style="text-align:center; padding:1rem 0 2rem;">
+          <a href="tool.html" class="btn btn--primary" style="font-size:1rem; padding:0.9rem 2rem">
+            → Open de tool
+          </a>
+        </div>
+
+      </div><!-- /methode-content -->
+    </div><!-- /container -->
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        CSV Datakwaliteit-Checker &nbsp;·&nbsp;
+        <a href="https://github.com/nabilnaebkhill" target="_blank" rel="noopener">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script>
+    // Minimale canvas voor de methode-pagina (zelfde code als index)
+    (function() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [], vis = true;
+      function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+      function init() {
+        const n = Math.floor((w * h) / 18000);
+        particles = Array.from({length:n}, () => ({
+          x:Math.random()*w, y:Math.random()*h,
+          vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+          r:Math.random()*1.2+.4, o:Math.random()*.35+.08
+        }));
+      }
+      function frame() {
+        if (vis) {
+          ctx.clearRect(0,0,w,h);
+          for (let i=0;i<particles.length;i++) {
+            for (let j=i+1;j<particles.length;j++) {
+              const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+              const d=Math.sqrt(dx*dx+dy*dy);
+              if (d<90) { ctx.beginPath(); ctx.strokeStyle=`rgba(59,130,246,${(1-d/90)*.07})`; ctx.lineWidth=.5; ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.stroke(); }
+            }
+          }
+          particles.forEach(p => {
+            p.x+=p.vx; p.y+=p.vy;
+            if(p.x<0||p.x>w)p.vx*=-1; if(p.y<0||p.y>h)p.vy*=-1;
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=`rgba(59,130,246,${p.o})`; ctx.fill();
+          });
+        }
+        requestAnimationFrame(frame);
+      }
+      document.addEventListener('visibilitychange',()=>{vis=!document.hidden;});
+      window.addEventListener('resize',()=>{resize();init();});
+      resize(); init(); frame();
+    })();
+  </script>
+</body>
+</html>
